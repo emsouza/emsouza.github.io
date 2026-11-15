@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Path Tools para Eclipse — emsouza</title>
+  <meta name="description" content="Instale o Path Tools no Eclipse: copie caminhos, abra terminais e gerenciadores de arquivos e execute comandos externos em arquivos e pastas.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("theme");
+        var theme = stored || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="emsouza — página inicial">
+        <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+        <span class="brand-name">emsouza</span>
+      </a>
+      <nav class="site-nav" aria-label="Principal">
+        <a href="/">Início</a>
+        <a href="/plugins/" aria-current="page">Plugins</a>
+        <a href="/blog/">Blog</a>
+        <a href="https://github.com/emsouza" target="_blank" rel="noopener">GitHub <span class="ext" aria-hidden="true">↗</span></a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Alternar tema" aria-pressed="false" title="Alternar tema">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="page-head">
+      <div class="container">
+        <ol class="breadcrumbs">
+          <li><a href="/">Início</a></li>
+          <li><a href="/plugins/">Plugins</a></li>
+          <li aria-current="page">Path Tools</li>
+        </ol>
+        <p class="eyebrow">Produtividade · Eclipse</p>
+        <h1>Path Tools</h1>
+        <p class="lead">
+          Leva o desktop para dentro do Eclipse: copie caminhos, abra terminais e
+          gerenciadores de arquivos e execute comandos externos a partir de
+          qualquer arquivo ou pasta do workspace.
+        </p>
+      </div>
+    </section>
+
+    <div class="container page-layout">
+      <div class="prose">
+        <div class="update-box">
+          <div class="update-box-head">
+            <span class="dot" aria-hidden="true"></span>
+            <span>Update site p2</span>
+            <span class="update-meta" data-updates-meta hidden>Atualizado em <span data-updated-at></span></span>
+          </div>
+          <div class="copy-field">
+            <code>https://emsouza.github.io/updates/pathtools/</code>
+            <button class="copy-btn" type="button" data-copy="https://emsouza.github.io/updates/pathtools/">Copiar</button>
+          </div>
+          <p class="update-hint">Cole em <strong>Help › Install New Software… › Add…</strong>.</p>
+          <p class="update-version" data-updates-meta hidden>Versão disponível: <strong data-update-version="pathtools"></strong></p>
+        </div>
+
+        <h2>O que o plugin faz</h2>
+        <p>
+          O Path Tools adiciona ações de integração com o sistema operacional ao
+          menu de contexto de arquivos e pastas. As ações ficam disponíveis em
+          <strong>File › Path Tools</strong>, no menu <strong>Edit</strong> e em uma
+          barra de ferramentas própria.
+        </p>
+        <ul>
+          <li><strong>Copy Paths</strong> — copia o caminho absoluto dos itens selecionados em vários formatos: barra normal, barra invertida, nome, nome do diretório pai e extensão.</li>
+          <li><strong>Explore</strong> — abre a pasta selecionada, ou a pasta que contém o arquivo, no gerenciador de arquivos do sistema.</li>
+          <li><strong>Command Line Shell</strong> — abre um terminal na pasta selecionada ou na pasta do arquivo selecionado.</li>
+          <li><strong>Open in external editor…</strong> — abre o arquivo ou a pasta em um editor externo configurável.</li>
+          <li><strong>Custom commands</strong> — comandos definidos pelo usuário nas preferências do plugin, com suporte a padrões de nome de arquivo.</li>
+          <li>
+            <strong>Variáveis dinâmicas</strong> — <code>${path}</code>,
+            <code>${parent-path}</code>, <code>${name}</code>,
+            <code>${extension}</code>, <code>${name-sans-extension}</code>,
+            <code>${parent-name}</code> e variantes com <code>/</code> e
+            <code>\</code>.
+          </li>
+        </ul>
+
+        <h2>Instalação</h2>
+        <ol>
+          <li>
+            No Eclipse, acesse <strong>Help › Install New Software…</strong>.
+          </li>
+          <li>
+            Clique em <strong>Add…</strong>, informe um nome — por exemplo,
+            <code>Path Tools</code> — e cole o endereço do update site acima.
+          </li>
+          <li>
+            Marque <strong>Path Tools Feature</strong> na categoria
+            <strong>Path Tools Integration</strong> e conclua o assistente.
+          </li>
+          <li>
+            Reinicie o Eclipse. O plugin aparece em <strong>File › Path Tools</strong>
+            e no menu <strong>Edit</strong>.
+          </li>
+        </ol>
+
+        <div class="callout">
+          <p>
+            <strong>Perspectivas antigas.</strong> Em perspectivas criadas antes da
+            instalação, o action set pode ficar oculto. Para exibi-lo, use
+            <strong>Window › Perspective › Customize Perspective… › Action Set
+            Availability</strong> e marque o Path Tools.
+          </p>
+        </div>
+
+        <h2>Atualizações</h2>
+        <p>
+          Cada build recebe um qualificador OSGi novo, então o Eclipse reconhece
+          versões mais recentes como atualização. Use
+          <strong>Help › Check for Updates</strong> ou repita a instalação pelo
+          mesmo update site.
+        </p>
+        <p>
+          Se o Eclipse recusar a atualização por já existir uma versão instalada,
+          remova a versão anterior em <strong>Help › About Eclipse IDE ›
+          Installation Details › Installed Software</strong> e instale novamente.
+          As features do p2 são singletons e não podem coexistir em duas versões.
+        </p>
+
+        <h2>Origem e licença</h2>
+        <p>
+          Esta é uma recriação do plugin original de
+          <a href="https://github.com/sandipchitale/pathtools" target="_blank" rel="noopener">Sandip V. Chitale</a>,
+          com o build migrado para Maven e Eclipse Tycho. O código mantém o
+          copyright e a licença BSD originais.
+        </p>
+      </div>
+
+      <aside class="sidebar" aria-label="Informações do plugin">
+        <div class="sidebar-card">
+          <h3>Compatibilidade</h3>
+          <table class="spec-table">
+            <tr>
+              <th>Eclipse</th>
+              <td>2026-09 (4.41) ou mais recente</td>
+            </tr>
+            <tr>
+              <th>Java</th>
+              <td>21 ou superior</td>
+            </tr>
+            <tr>
+              <th>Plataformas</th>
+              <td>Linux, Windows e macOS</td>
+            </tr>
+            <tr>
+              <th>Licença</th>
+              <td>BSD</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="sidebar-card">
+          <h3>Versão publicada</h3>
+          <ul>
+            <li>
+              <span class="label">Build</span>
+              <span class="value" data-update-version="pathtools" data-updates-meta hidden>—</span>
+            </li>
+            <li>
+              <span class="label">Publicado em</span>
+              <span class="value" data-updated-at data-updates-meta hidden>—</span>
+            </li>
+            <li>
+              <span class="label">Canal</span>
+              <span class="value">Snapshot (branch main)</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="sidebar-card">
+          <h3>Links</h3>
+          <ul>
+            <li><a href="https://github.com/emsouza/pathtools" target="_blank" rel="noopener">Código-fonte</a></li>
+            <li><a href="https://github.com/emsouza/pathtools/issues" target="_blank" rel="noopener">Issues</a></li>
+            <li><a href="https://github.com/emsouza/pathtools#readme" target="_blank" rel="noopener">README do projeto</a></li>
+            <li><a href="https://github.com/sandipchitale/pathtools" target="_blank" rel="noopener">Projeto original</a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span data-year>2026</span> emsouza · Conteúdo e código sob as licenças dos respectivos projetos.</p>
+      <nav class="footer-links" aria-label="Links do rodapé">
+        <a href="https://github.com/emsouza" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/emsouza/pathtools" target="_blank" rel="noopener">Path Tools</a>
+        <a href="https://github.com/emsouza/wildfly-tools" target="_blank" rel="noopener">WildFly Tools</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

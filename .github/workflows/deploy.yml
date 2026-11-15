@@ -1,0 +1,265 @@
+name: Publicar site e update sites
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Toda segunda-feira às 06:00 UTC. Mantém os caches ativos e republica
+    # o site com as builds mais recentes dos plugins.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  PLUGIN_CACHE_VERSION: v1
+
+jobs:
+  deploy:
+    name: Build e deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout do site
+        uses: actions/checkout@v7
+
+      - name: Resolver revisões dos plugins
+        id: revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          pathtools_sha="$(git ls-remote https://github.com/emsouza/pathtools.git refs/heads/main | cut -f1)"
+          wildfly_sha="$(git ls-remote https://github.com/emsouza/wildfly-tools.git refs/heads/main | cut -f1)"
+
+          if [ -z "$pathtools_sha" ] || [ -z "$wildfly_sha" ]; then
+            echo "Não foi possível resolver as revisões dos repositórios dos plugins." >&2
+            exit 1
+          fi
+
+          echo "pathtools=$pathtools_sha" >> "$GITHUB_OUTPUT"
+          echo "wildfly=$wildfly_sha" >> "$GITHUB_OUTPUT"
+
+      # O update site de cada plugin fica em cache pela revisão do código.
+      # Assim, edições no site não geram builds novas nem mudam os qualificadores
+      # das features; uma build nova só acontece quando o plugin muda.
+
+      - name: Restaurar build do Path Tools
+        id: cache-pathtools
+        uses: actions/cache/restore@v6
+        with:
+          path: pathtools-src/PathToolsUpdateSite/target/repository
+          key: p2-pathtools-${{ env.PLUGIN_CACHE_VERSION }}-${{ steps.revisions.outputs.pathtools }}
+
+      - name: Restaurar build do WildFly Tools
+        id: cache-wildfly
+        uses: actions/cache/restore@v6
+        with:
+          path: wildfly-src/site/target/repository
+          key: p2-wildfly-${{ env.PLUGIN_CACHE_VERSION }}-${{ steps.revisions.outputs.wildfly }}
+
+      - name: Checkout do Path Tools
+        if: steps.cache-pathtools.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: emsouza/pathtools
+          ref: main
+          path: pathtools-src
+
+      - name: Checkout do WildFly Tools
+        if: steps.cache-wildfly.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: emsouza/wildfly-tools
+          ref: main
+          path: wildfly-src
+
+      - name: Configurar JDK 21
+        if: steps.cache-pathtools.outputs.cache-hit != 'true' || steps.cache-wildfly.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: "*/pom.xml"
+
+      # O runner do GitHub usa Maven 3.10.0, que quebra o build do WildFly Tools
+      # com Tycho 5.0.3 (erro "Invalid Collect Request"). Fixamos o Maven 3.9.9,
+      # versão com a qual o build dos dois plugins foi validado.
+      - name: Configurar Maven 3.9.9
+        if: steps.cache-pathtools.outputs.cache-hit != 'true' || steps.cache-wildfly.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          maven_version="3.9.9"
+          archive="apache-maven-${maven_version}-bin.tar.gz"
+          base_url="https://archive.apache.org/dist/maven/maven-3/${maven_version}/binaries"
+          expected_sha512="a555254d6b53d267965a3404ecb14e53c3827c09c3b94b5678835887ab404556bfaf78dcfe03ba76fa2508649dca8531c74bca4d5846513522404d48e8c4ac8b"
+
+          curl -fsSLo "$RUNNER_TEMP/$archive" "$base_url/$archive"
+          actual_sha512="$(sha512sum "$RUNNER_TEMP/$archive" | cut -d' ' -f1)"
+          if [ "$actual_sha512" != "$expected_sha512" ]; then
+            echo "Checksum do Maven não confere." >&2
+            exit 1
+          fi
+
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/apache-maven-${maven_version}/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/apache-maven-${maven_version}/bin/mvn" -version
+
+      - name: Build do Path Tools
+        id: build-pathtools
+        if: steps.cache-pathtools.outputs.cache-hit != 'true'
+        working-directory: pathtools-src
+        run: mvn -B -ntp clean verify
+
+      - name: Build do WildFly Tools
+        id: build-wildfly
+        if: steps.cache-wildfly.outputs.cache-hit != 'true'
+        working-directory: wildfly-src
+        run: mvn -B -ntp clean install
+
+      - name: Salvar build do Path Tools
+        if: steps.build-pathtools.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: pathtools-src/PathToolsUpdateSite/target/repository
+          key: p2-pathtools-${{ env.PLUGIN_CACHE_VERSION }}-${{ steps.revisions.outputs.pathtools }}
+
+      - name: Salvar build do WildFly Tools
+        if: steps.build-wildfly.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: wildfly-src/site/target/repository
+          key: p2-wildfly-${{ env.PLUGIN_CACHE_VERSION }}-${{ steps.revisions.outputs.wildfly }}
+
+      - name: Montar o site
+        shell: bash
+        env:
+          PATHTOOLS_SHA: ${{ steps.revisions.outputs.pathtools }}
+          WILDFLY_SHA: ${{ steps.revisions.outputs.wildfly }}
+        run: |
+          set -euo pipefail
+
+          rm -rf _site
+          mkdir -p _site
+
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='_site' \
+            --exclude='README.md' \
+            ./ _site/
+
+          mkdir -p _site/updates/pathtools _site/updates/wildfly-tools
+          rsync -a pathtools-src/PathToolsUpdateSite/target/repository/ _site/updates/pathtools/
+          rsync -a wildfly-src/site/target/repository/ _site/updates/wildfly-tools/
+
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          updates = Path("_site/updates")
+
+          def feature_version(pattern):
+              files = sorted(glob.glob(pattern))
+              if not files:
+                  raise SystemExit(f"Feature não encontrada no update site: {pattern}")
+              return Path(files[0]).stem.split("_", 1)[1]
+
+          manifest = {
+              "generatedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+              "pathtools": {
+                  "version": feature_version(
+                      "pathtools-src/PathToolsUpdateSite/target/repository/features/PathToolsFeature_*.jar"
+                  ),
+                  "revision": os.environ["PATHTOOLS_SHA"],
+                  "updateSite": "https://emsouza.github.io/updates/pathtools/",
+              },
+              "wildflyTools": {
+                  "version": feature_version(
+                      "wildfly-src/site/target/repository/features/org.jboss.ide.eclipse.as.feature_*.jar"
+                  ),
+                  "revision": os.environ["WILDFLY_SHA"],
+                  "updateSite": "https://emsouza.github.io/updates/wildfly-tools/",
+              },
+          }
+
+          (updates / "manifest.json").write_text(
+              json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+          )
+
+          updates_index = """<!doctype html>
+          <html lang="pt-BR">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Update sites p2 — emsouza</title>
+            <link rel="stylesheet" href="/assets/style.css">
+          </head>
+          <body>
+            <main class="container-narrow prose" style="padding: 3rem 0">
+              <h1>Update sites p2</h1>
+              <p>Endpoints publicados por este site, prontos para uso no Eclipse:</p>
+              <ul>
+                <li><strong>Path Tools</strong>: <a href="/updates/pathtools/">/updates/pathtools/</a></li>
+                <li><strong>WildFly Tools</strong>: <a href="/updates/wildfly-tools/">/updates/wildfly-tools/</a></li>
+              </ul>
+              <p><a href="/plugins/">Voltar para a página dos plugins</a></p>
+            </main>
+          </body>
+          </html>
+          """
+          (updates / "index.html").write_text(updates_index, encoding="utf-8")
+
+          def redirect_page(title, target):
+              return f"""<!doctype html>
+          <html lang="pt-BR">
+          <head>
+            <meta charset="utf-8">
+            <meta http-equiv="refresh" content="0; url={target}">
+            <title>{title}</title>
+            <link rel="canonical" href="{target}">
+          </head>
+          <body>
+            <p><a href="{target}">Continuar para {title}</a></p>
+          </body>
+          </html>
+          """
+
+          (updates / "pathtools" / "index.html").write_text(
+              redirect_page("Path Tools", "/plugins/pathtools/"), encoding="utf-8"
+          )
+          (updates / "wildfly-tools" / "index.html").write_text(
+              redirect_page("WildFly Tools", "/plugins/wildfly-tools/"), encoding="utf-8"
+          )
+          PY
+
+          touch _site/.nojekyll
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Enviar artefato do site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          include-hidden-files: true
+
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
