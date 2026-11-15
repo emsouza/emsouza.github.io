@@ -117,6 +117,29 @@ comportamento esperado em pré-visualização local.
 - Tema claro/escuro: detectado pelo sistema e alternável no botão do cabeçalho.
 - Para usar um domínio próprio, adicione um arquivo `CNAME` e configure o DNS.
 
+## WildFly Tools e as releases do Eclipse
+
+O `wildfly-tools` tem perfis Maven para compilar contra o Eclipse 2026-06
+(padrão), 2026-09 e 2026-12:
+
+```bash
+mvn clean install                          # 2026-06 (padrão)
+mvn clean install -Peclipse-2026-09        # 2026-09
+mvn clean install -Peclipse-2026-12        # 2026-12
+```
+
+O site publica apenas a build padrão, compilada contra o **2026-06**. Essa é a
+build com os menores requisitos: o BREE é Java 21 e as versões mínimas dos
+bundles vêm da release mais antiga, então ela é aceita pelas três releases. As
+builds de 2026-09 e 2026-12 trocam o target platform e servem para validar a
+compatibilidade com as releases mais novas.
+
+Publicar um update site por release também é possível, mas tem custos: o deploy
+passa a compilar o WildFly Tools três vezes, o usuário precisa escolher a URL
+certa e as features têm os mesmos IDs nos três repositórios. Se isso for
+necessário, gere `_site/updates/wildfly-tools/2026-06/`, `2026-09/` e `2026-12/`
+com cache por release e exponha as três URLs na página do plugin.
+
 ## Solução de problemas
 
 - **Página 404 depois do deploy:** confirme que a origem do Pages está em
