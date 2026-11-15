@@ -5,7 +5,10 @@ Site pessoal e site de atualização (p2) dos plugins **WildFly Tools** e
 
 - Site: <https://emsouza.github.io/>
 - Update site do Path Tools: <https://emsouza.github.io/updates/pathtools/>
-- Update site do WildFly Tools: <https://emsouza.github.io/updates/wildfly-tools/>
+- Update sites do WildFly Tools, por release do Eclipse:
+  - 2026-06: <https://emsouza.github.io/updates/wildfly-tools/2026-06/>
+  - 2026-09: <https://emsouza.github.io/updates/wildfly-tools/2026-09/>
+  - 2026-12: <https://emsouza.github.io/updates/wildfly-tools/2026-12/>
 
 ## Como funciona
 
@@ -16,13 +19,16 @@ faz três coisas a cada publicação:
 1. Resolve a revisão atual dos repositórios
    [`emsouza/pathtools`](https://github.com/emsouza/pathtools) e
    [`emsouza/wildfly-tools`](https://github.com/emsouza/wildfly-tools).
-2. Compila os plugins com Maven/Tycho e copia os repositórios p2 gerados para
-   `_site/updates/pathtools/` e `_site/updates/wildfly-tools/`.
-3. Publica o conteúdo de `_site/` no GitHub Pages.
+2. Compila os plugins com Maven/Tycho: o Path Tools uma vez e o WildFly Tools
+   uma vez por release do Eclipse (2026-06 e 2026-09 com JDK 21, 2026-12 com
+   JDK 25), em jobs paralelos.
+3. Copia os repositórios p2 para `_site/updates/pathtools/` e
+   `_site/updates/wildfly-tools/<release>/` e publica `_site/` no GitHub Pages.
 
-As builds ficam em cache pela revisão do código do plugin. Uma alteração no site
-não recompila os plugins nem altera as versões publicadas; uma build nova só
-aparece quando o repositório do plugin muda (ou quando o cache é descartado).
+As builds ficam em cache pela revisão do código do plugin — no caso do WildFly
+Tools, a chave inclui também a release do Eclipse. Uma alteração no site não
+recompila os plugins nem altera as versões publicadas; uma build nova só aparece
+quando o repositório do plugin muda (ou quando o cache é descartado).
 
 O workflow roda em pushes para `main`, em execuções manuais e semanalmente
 (segunda-feira, 06:00 UTC). Não é necessário nenhum token pessoal: o deploy usa
@@ -47,8 +53,8 @@ GitHub Pages usar a URL raiz.
 3. No GitHub, abra **Settings › Pages** e, em **Build and deployment › Source**,
    selecione **GitHub Actions**.
 4. Abra a aba **Actions** e acompanhe o workflow **Publicar site e update
-   sites**. A primeira execução compila os dois plugins e pode levar alguns
-   minutos.
+   sites**. A primeira execução compila os dois plugins (o WildFly Tools três
+   vezes) e pode levar vários minutos.
 5. Quando o deploy terminar, acesse <https://emsouza.github.io/>.
 
 Se o GitHub Pages ainda não estiver habilitado, o passo
@@ -75,7 +81,8 @@ Se o GitHub Pages ainda não estiver habilitado, o passo
 ```
 
 O diretório `_site/` e os diretórios `updates/` são gerados pelo workflow e não
-devem ser commitados.
+devem ser commitados. O deploy monta `_site/updates/pathtools/` e
+`_site/updates/wildfly-tools/{2026-06,2026-09,2026-12}/`.
 
 ## Desenvolvimento local
 
@@ -102,11 +109,11 @@ comportamento esperado em pré-visualização local.
 
 - **Nova versão do plugin:** faça o push no repositório do plugin. O próximo
   deploy do site detecta a revisão nova, compila o plugin e publica o update
-  site correspondente.
+  site correspondente. No WildFly Tools, as três releases são recompiladas.
 - **Republicar sem mudança de código:** execute o workflow manualmente
   (**Actions › Publicar site e update sites › Run workflow**). O cache evita
-  recompilar; para forçar uma build nova, altere
-  `PLUGIN_CACHE_VERSION` em `.github/workflows/deploy.yml` (`v1` → `v2`).
+  recompilar; para forçar builds novas, altere `PLUGIN_CACHE_VERSION` em
+  `.github/workflows/deploy.yml` (`v2` → `v3`).
 - **Mudança apenas no site:** faça o push. O deploy restaura as builds do cache
   e publica o site novo rapidamente.
 
@@ -119,44 +126,57 @@ comportamento esperado em pré-visualização local.
 
 ## WildFly Tools e as releases do Eclipse
 
-O `wildfly-tools` tem perfis Maven para compilar contra o Eclipse 2026-06
-(padrão), 2026-09 e 2026-12:
+O `wildfly-tools` tem perfis Maven que trocam o target platform para cada release
+do Eclipse:
 
 ```bash
-mvn clean install                          # 2026-06 (padrão)
-mvn clean install -Peclipse-2026-09        # 2026-09
-mvn clean install -Peclipse-2026-12        # 2026-12
+mvn clean install -Peclipse-2026-06        # 2026-06 (4.40) — JDK 21
+mvn clean install -Peclipse-2026-09        # 2026-09 (4.41) — JDK 21
+mvn clean install -Peclipse-2026-12        # 2026-12 (4.42) — JDK 25
 ```
 
-O site publica apenas a build padrão, compilada contra o **2026-06**. Essa é a
-build com os menores requisitos: o BREE é Java 21 e as versões mínimas dos
-bundles vêm da release mais antiga, então ela é aceita pelas três releases. As
-builds de 2026-09 e 2026-12 trocam o target platform e servem para validar a
-compatibilidade com as releases mais novas.
+O site publica **um update site por release**, com as três builds geradas a
+partir da mesma revisão do código:
 
-Publicar um update site por release também é possível, mas tem custos: o deploy
-passa a compilar o WildFly Tools três vezes, o usuário precisa escolher a URL
-certa e as features têm os mesmos IDs nos três repositórios. Se isso for
-necessário, gere `_site/updates/wildfly-tools/2026-06/`, `2026-09/` e `2026-12/`
-com cache por release e exponha as três URLs na página do plugin.
+- `/updates/wildfly-tools/2026-06/` — build contra o Eclipse 2026-06, JDK 21.
+- `/updates/wildfly-tools/2026-09/` — build contra o Eclipse 2026-09, JDK 21.
+- `/updates/wildfly-tools/2026-12/` — build contra o Eclipse 2026-12, JDK 25.
+
+As features têm os mesmos IDs nos três repositórios. Por isso a página do plugin
+orienta o usuário a registrar **apenas** o update site da release que ele usa:
+o p2 não deve enxergar duas versões da mesma feature ao mesmo tempo. O manifesto
+`/updates/manifest.json` expõe a versão publicada em cada release.
+
+O workflow usa uma matrix (`2026-06`/JDK 21, `2026-09`/JDK 21, `2026-12`/JDK 25)
+e um cache por release. Adicionar uma release nova exige:
+
+1. Criar o perfil `eclipse-<release>` e o target platform correspondente no
+   repositório do plugin.
+2. Incluir a release na matrix de `wildfly`, na lista `releases` do passo
+   **Montar o site** e na página `plugins/wildfly-tools/index.html`.
+3. Ajustar o JDK da matrix se a release exigir uma versão diferente.
 
 ## Solução de problemas
 
 - **Página 404 depois do deploy:** confirme que a origem do Pages está em
   **GitHub Actions** e que o workflow terminou com sucesso.
 - **Eclipse não encontra o update site:** verifique se
-  `https://emsouza.github.io/updates/<plugin>/content.jar` e `artifacts.jar`
-  respondem. O diretório raiz do repositório p2 contém um `index.html` de
-  redirecionamento, que não interfere no p2.
+  `https://emsouza.github.io/updates/pathtools/content.jar`,
+  `https://emsouza.github.io/updates/wildfly-tools/2026-06/content.jar` (e as
+  demais releases) respondem. O `index.html` de redirecionamento na raiz do
+  repositório p2 não interfere no p2.
 - **Atualização não aparece:** confira em **Help › About Eclipse IDE ›
   Installation Details** a versão instalada e use **Help › Check for Updates**.
-  Cada build publicada tem um qualificador de versão novo.
+  Cada build publicada tem um qualificador de versão novo. Confirme também que
+  você está usando o update site da release correta.
 - **Build do WildFly Tools demorada ou falhando:** o workflow executa
-  `mvn -B -ntp clean install` no repositório do plugin. Verifique os logs da
-  aba **Actions**; falhas no projeto do plugin impedem a publicação do site.
+  `mvn -B -ntp clean install -Peclipse-<release>` no repositório do plugin,
+  com o JDK definido na matrix. Verifique os logs do job da release na aba
+  **Actions**; falhas em uma release não impedem as outras (a matrix usa
+  `fail-fast: false`), mas impedem o deploy.
   O workflow fixa o Maven 3.9.9 porque o Tycho 5.0.3 usado pelo WildFly Tools
   falha com o Maven 3.10.0 pré-instalado no runner (erro
   `Invalid Collect Request`). Ao atualizar o Tycho do plugin, a fixação pode ser
   removida.
-- **Cache de build antigo:** o cache é imutável por revisão. Se precisar
-  reconstruir a mesma revisão, incremente `PLUGIN_CACHE_VERSION`.
+- **Cache de build antigo:** o cache é imutável por revisão e release. Se
+  precisar reconstruir a mesma revisão, incremente `PLUGIN_CACHE_VERSION`.

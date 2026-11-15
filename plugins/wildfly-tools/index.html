@@ -68,15 +68,58 @@
         <div class="update-box">
           <div class="update-box-head">
             <span class="dot" aria-hidden="true"></span>
-            <span>Update site p2</span>
+            <span>Update sites por release</span>
             <span class="update-meta" data-updates-meta hidden>Atualizado em <span data-updated-at></span></span>
           </div>
-          <div class="copy-field">
-            <code>https://emsouza.github.io/updates/wildfly-tools/</code>
-            <button class="copy-btn" type="button" data-copy="https://emsouza.github.io/updates/wildfly-tools/">Copiar</button>
+          <p class="update-hint">
+            Escolha o endereço da release do Eclipse que você usa. As três builds
+            são geradas a partir do mesmo código, contra target platforms
+            diferentes.
+          </p>
+
+          <div class="release-list">
+            <div class="release-row" id="eclipse-2026-06">
+              <div class="release-head">
+                <h3>Eclipse 2026-06</h3>
+                <span class="release-meta">4.40 · Java 21</span>
+              </div>
+              <div class="copy-field">
+                <code>https://emsouza.github.io/updates/wildfly-tools/2026-06/</code>
+                <button class="copy-btn" type="button" data-copy="https://emsouza.github.io/updates/wildfly-tools/2026-06/">Copiar</button>
+              </div>
+              <p class="update-version" data-updates-meta hidden>Build: <strong data-wildfly-version="2026-06"></strong></p>
+            </div>
+
+            <div class="release-row" id="eclipse-2026-09">
+              <div class="release-head">
+                <h3>Eclipse 2026-09</h3>
+                <span class="release-meta">4.41 · Java 21</span>
+              </div>
+              <div class="copy-field">
+                <code>https://emsouza.github.io/updates/wildfly-tools/2026-09/</code>
+                <button class="copy-btn" type="button" data-copy="https://emsouza.github.io/updates/wildfly-tools/2026-09/">Copiar</button>
+              </div>
+              <p class="update-version" data-updates-meta hidden>Build: <strong data-wildfly-version="2026-09"></strong></p>
+            </div>
+
+            <div class="release-row" id="eclipse-2026-12">
+              <div class="release-head">
+                <h3>Eclipse 2026-12</h3>
+                <span class="release-meta">4.42 · Java 25</span>
+              </div>
+              <div class="copy-field">
+                <code>https://emsouza.github.io/updates/wildfly-tools/2026-12/</code>
+                <button class="copy-btn" type="button" data-copy="https://emsouza.github.io/updates/wildfly-tools/2026-12/">Copiar</button>
+              </div>
+              <p class="update-version" data-updates-meta hidden>Build: <strong data-wildfly-version="2026-12"></strong></p>
+            </div>
           </div>
-          <p class="update-hint">Cole em <strong>Help › Install New Software… › Add…</strong>.</p>
-          <p class="update-version" data-updates-meta hidden>Versão disponível: <strong data-update-version="wildflyTools"></strong></p>
+
+          <p class="update-hint">
+            Use apenas o update site da sua release: as features têm o mesmo ID
+            nos três repositórios e o p2 não deve enxergar mais de uma versão
+            delas ao mesmo tempo.
+          </p>
         </div>
 
         <h2>O que o plugin faz</h2>
@@ -96,13 +139,11 @@
         <h2>Instalação</h2>
         <div class="callout">
           <p>
-            <strong>Uma build para as três releases.</strong> O update site
-            publica a compilação feita contra o Eclipse 2026-06 (4.40), a release
-            mais antiga suportada. Ela exige Java 21 e as versões mínimas dessa
-            release, por isso também instala e roda no Eclipse 2026-09 e 2026-12.
-            As builds com os perfis 2026-09 e 2026-12 do projeto servem para
-            validar a compatibilidade com as releases mais novas; não é
-            necessário escolher um update site diferente.
+            <strong>Uma release, um update site.</strong> Selecione a URL
+            correspondente à sua instalação do Eclipse. Não registre as três ao
+            mesmo tempo: as features têm os mesmos IDs e versões diferentes, e o
+            p2 pode recusar a instalação ou a atualização. Ao trocar de release
+            do Eclipse, remova o site antigo antes de adicionar o novo.
           </p>
         </div>
         <ol>
@@ -111,7 +152,7 @@
           </li>
           <li>
             Clique em <strong>Add…</strong>, informe um nome — por exemplo,
-            <code>WildFly Tools</code> — e cole o endereço do update site acima.
+            <code>WildFly Tools</code> — e cole o endereço da release escolhida.
           </li>
           <li>
             Marque as features desejadas. A categoria
@@ -151,10 +192,11 @@
 
         <h2>Atualizações</h2>
         <p>
-          O update site é regerado a cada mudança no repositório do projeto, com um
-          qualificador de build novo. Para atualizar, use
-          <strong>Help › Check for Updates</strong> ou repita o procedimento de
-          instalação: o Eclipse reconhece a versão mais recente.
+          Cada release tem seu próprio update site, regerado a cada mudança no
+          repositório do projeto com um qualificador de build novo. Para
+          atualizar, use <strong>Help › Check for Updates</strong> ou repita o
+          procedimento de instalação pelo mesmo endereço: o Eclipse reconhece a
+          versão mais recente.
         </p>
 
         <h2>Origem e licença</h2>
@@ -172,11 +214,11 @@
           <table class="spec-table">
             <tr>
               <th>Eclipse</th>
-              <td>2026-06 (4.40) — build base<br>2026-09 (4.41) — compatível<br>2026-12 (4.42) — compatível</td>
+              <td>2026-06 (4.40)<br>2026-09 (4.41)<br>2026-12 (4.42)</td>
             </tr>
             <tr>
               <th>Java</th>
-              <td>21 ou superior</td>
+              <td>21 ou superior<br><span class="release-meta">O Eclipse 2026-12 exige Java 25</span></td>
             </tr>
             <tr>
               <th>Plataformas</th>
@@ -190,11 +232,19 @@
         </div>
 
         <div class="sidebar-card">
-          <h3>Versão publicada</h3>
+          <h3>Builds publicadas</h3>
           <ul>
             <li>
-              <span class="label">Build</span>
-              <span class="value" data-update-version="wildflyTools" data-updates-meta hidden>—</span>
+              <span class="label">2026-06</span>
+              <span class="value" data-wildfly-version="2026-06" data-updates-meta hidden>—</span>
+            </li>
+            <li>
+              <span class="label">2026-09</span>
+              <span class="value" data-wildfly-version="2026-09" data-updates-meta hidden>—</span>
+            </li>
+            <li>
+              <span class="label">2026-12</span>
+              <span class="value" data-wildfly-version="2026-12" data-updates-meta hidden>—</span>
             </li>
             <li>
               <span class="label">Publicado em</span>

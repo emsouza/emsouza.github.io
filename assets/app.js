@@ -160,8 +160,13 @@
         showValue('[data-update-version="pathtools"]', manifest.pathtools.version);
       }
 
-      if (manifest.wildflyTools && manifest.wildflyTools.version) {
-        showValue('[data-update-version="wildflyTools"]', manifest.wildflyTools.version);
+      if (manifest.wildflyTools && manifest.wildflyTools.releases) {
+        Object.keys(manifest.wildflyTools.releases).forEach(function (release) {
+          var build = manifest.wildflyTools.releases[release];
+          if (build && build.version) {
+            showValue('[data-wildfly-version="' + release + '"]', build.version);
+          }
+        });
       }
 
       document.querySelectorAll("[data-updates-meta]").forEach(function (element) {

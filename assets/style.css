@@ -682,6 +682,7 @@ hr {
 /* Update site box --------------------------------------------------------- */
 
 .update-box {
+  min-width: 0;
   padding: 1.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -719,6 +720,7 @@ hr {
 
 .copy-field {
   display: flex;
+  min-width: 0;
   align-items: stretch;
   gap: 0.5rem;
 }
@@ -728,6 +730,7 @@ hr {
   flex: 1;
   align-items: center;
   min-width: 0;
+  max-width: 100%;
   padding: 0.7rem 0.85rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -780,6 +783,52 @@ hr {
   font-family: var(--font-mono);
   font-size: 0.88em;
   font-weight: 600;
+}
+
+/* Release picker (WildFly Tools) ----------------------------------------- */
+
+.release-list {
+  display: grid;
+  min-width: 0;
+  gap: 0.8rem;
+  margin: 1.25rem 0 2rem;
+}
+
+.release-row {
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+  scroll-margin-top: 92px;
+}
+
+.release-row:target {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow-sm);
+}
+
+.release-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.release-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.release-head .release-meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.release-row .update-version {
+  margin: 0.6rem 0 0;
 }
 
 /* Prose / plugin page ----------------------------------------------------- */
@@ -938,6 +987,7 @@ hr {
 
 .sidebar-card .value {
   color: var(--text-soft);
+  overflow-wrap: anywhere;
 }
 
 .spec-table {
