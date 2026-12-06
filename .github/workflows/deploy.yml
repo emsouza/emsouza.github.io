@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PLUGIN_CACHE_VERSION: v5
+  PLUGIN_CACHE_VERSION: v6
   MAVEN_VERSION: "3.9.9"
 
 jobs:
