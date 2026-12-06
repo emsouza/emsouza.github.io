@@ -13,6 +13,8 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  # Necessário para apagar o artefato "github-pages" antigo ao reexecutar o job.
+  actions: write
 
 concurrency:
   group: pages
@@ -340,6 +342,18 @@ jobs:
           PY
 
           touch _site/.nojekyll
+
+      # O artefato do Pages é por run, não por tentativa: um "Re-run" deixa dois
+      # artefatos "github-pages" e o deploy-pages falha. Remover o antigo antes.
+      - name: Remover artefato antigo do Pages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+            --paginate --jq '.artifacts[] | select(.name == "github-pages") | .id' |
+            xargs -r -n1 gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v6
