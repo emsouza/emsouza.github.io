@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PLUGIN_CACHE_VERSION: v4
+  PLUGIN_CACHE_VERSION: v5
   MAVEN_VERSION: "3.9.9"
 
 jobs:
@@ -77,9 +77,10 @@ jobs:
           cache: maven
           cache-dependency-path: pathtools-src/pom.xml
 
-      # O runner do GitHub usa Maven 3.10.0, que quebra o build do WildFly Tools
-      # com Tycho 5.0.3 (erro "Invalid Collect Request"). Fixamos o Maven 3.9.9,
-      # versão com a qual o build dos dois plugins foi validado.
+      # O runner do GitHub usa Maven 3.10, que quebra o build do WildFly Tools
+      # com Tycho 5.0.3 (erro "Invalid Collect Request", eclipse-tycho/tycho#6399).
+      # A correção está no Tycho 5.0.5, ainda não lançado em 2026-12. Quando sair,
+      # suba o tychoVersion e remova o pin do Maven 3.9.9.
       - name: Configurar Maven 3.9.9
         if: steps.cache.outputs.cache-hit != 'true'
         shell: bash
@@ -129,28 +130,18 @@ jobs:
           retention-days: 1
 
   wildfly:
-    name: WildFly Tools ${{ matrix.release }}
+    name: WildFly Tools
     runs-on: ubuntu-latest
     timeout-minutes: 60
     needs: revisions
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - release: "2026-06"
-            java: "21"
-          - release: "2026-09"
-            java: "21"
-          - release: "2026-12"
-            java: "25"
 
     steps:
-      - name: Restaurar build do WildFly Tools ${{ matrix.release }}
+      - name: Restaurar build do WildFly Tools
         id: cache
         uses: actions/cache/restore@v6
         with:
-          path: p2/wildfly-${{ matrix.release }}
-          key: p2-wildfly-${{ env.PLUGIN_CACHE_VERSION }}-${{ matrix.release }}-${{ needs.revisions.outputs.wildfly }}
+          path: p2/wildfly
+          key: p2-wildfly-${{ env.PLUGIN_CACHE_VERSION }}-${{ needs.revisions.outputs.wildfly }}
 
       - name: Checkout do WildFly Tools
         if: steps.cache.outputs.cache-hit != 'true'
@@ -160,12 +151,12 @@ jobs:
           ref: ${{ needs.revisions.outputs.wildfly }}
           path: wildfly-src
 
-      - name: Configurar JDK ${{ matrix.java }}
+      - name: Configurar JDK 21
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: "21"
           cache: maven
           cache-dependency-path: wildfly-src/pom.xml
 
@@ -189,31 +180,34 @@ jobs:
           echo "$RUNNER_TEMP/apache-maven-${MAVEN_VERSION}/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/apache-maven-${MAVEN_VERSION}/bin/mvn" -version
 
-      - name: Build do WildFly Tools ${{ matrix.release }}
+      # Única build publicada: target 2026-09 (baseline). O código é o mesmo
+      # para releases mais novas; a validação cruzada de API/dependências roda
+      # no CI do próprio wildfly-tools.
+      - name: Build do WildFly Tools (baseline 2026-09)
         if: steps.cache.outputs.cache-hit != 'true'
         working-directory: wildfly-src
-        run: mvn -B -ntp clean install -Peclipse-${{ matrix.release }}
+        run: mvn -B -ntp clean install -Peclipse-2026-09
 
-      - name: Preparar repositório p2 ${{ matrix.release }}
+      - name: Preparar repositório p2
         if: steps.cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p p2
-          cp -a wildfly-src/site/target/repository "p2/wildfly-${{ matrix.release }}"
+          cp -a wildfly-src/site/target/repository p2/wildfly
 
-      - name: Salvar build do WildFly Tools ${{ matrix.release }}
+      - name: Salvar build do WildFly Tools
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: p2/wildfly-${{ matrix.release }}
-          key: p2-wildfly-${{ env.PLUGIN_CACHE_VERSION }}-${{ matrix.release }}-${{ needs.revisions.outputs.wildfly }}
+          path: p2/wildfly
+          key: p2-wildfly-${{ env.PLUGIN_CACHE_VERSION }}-${{ needs.revisions.outputs.wildfly }}
 
-      - name: Enviar artefato do WildFly Tools ${{ matrix.release }}
+      - name: Enviar artefato do WildFly Tools
         uses: actions/upload-artifact@v7
         with:
-          name: wildfly-${{ matrix.release }}
-          path: p2/wildfly-${{ matrix.release }}
+          name: wildfly
+          path: p2/wildfly
           if-no-files-found: error
           retention-days: 1
 
@@ -258,10 +252,8 @@ jobs:
           mkdir -p _site/updates/pathtools
           rsync -a p2/pathtools/ _site/updates/pathtools/
 
-          for release in 2026-06 2026-09 2026-12; do
-            mkdir -p "_site/updates/wildfly-tools/$release"
-            rsync -a "p2/wildfly-$release/" "_site/updates/wildfly-tools/$release/"
-          done
+          mkdir -p _site/updates/wildfly-tools
+          rsync -a p2/wildfly/ _site/updates/wildfly-tools/
 
           python3 - <<'PY'
           import glob
@@ -271,22 +263,12 @@ jobs:
           from pathlib import Path
 
           updates = Path("_site/updates")
-          releases = ["2026-06", "2026-09", "2026-12"]
 
           def feature_version(pattern):
               files = sorted(glob.glob(pattern))
               if not files:
                   raise SystemExit(f"Feature não encontrada no update site: {pattern}")
               return Path(files[0]).stem.split("_", 1)[1]
-
-          wildfly_releases = {}
-          for release in releases:
-              wildfly_releases[release] = {
-                  "version": feature_version(
-                      f"p2/wildfly-{release}/features/org.jboss.ide.eclipse.as.feature_*.jar"
-                  ),
-                  "updateSite": f"https://emsouza.github.io/updates/wildfly-tools/{release}/",
-              }
 
           manifest = {
               "generatedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
@@ -298,8 +280,11 @@ jobs:
                   "updateSite": "https://emsouza.github.io/updates/pathtools/",
               },
               "wildflyTools": {
+                  "version": feature_version(
+                      "p2/wildfly/features/org.jboss.ide.eclipse.as.feature_*.jar"
+                  ),
                   "revision": os.environ["WILDFLY_SHA"],
-                  "releases": wildfly_releases,
+                  "updateSite": "https://emsouza.github.io/updates/wildfly-tools/",
               },
           }
 
@@ -307,13 +292,7 @@ jobs:
               json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
           )
 
-          releases_html = "\n".join(
-              f'      <li><strong>WildFly Tools {release}</strong>: '
-              f'<a href="/updates/wildfly-tools/{release}/">/updates/wildfly-tools/{release}/</a></li>'
-              for release in releases
-          )
-
-          updates_index = f"""<!doctype html>
+          updates_index = """<!doctype html>
           <html lang="pt-BR">
           <head>
             <meta charset="utf-8">
@@ -327,9 +306,9 @@ jobs:
               <p>Endpoints publicados por este site, prontos para uso no Eclipse:</p>
               <ul>
                 <li><strong>Path Tools</strong>: <a href="/updates/pathtools/">/updates/pathtools/</a></li>
-          {releases_html}
+                <li><strong>WildFly Tools</strong>: <a href="/updates/wildfly-tools/">/updates/wildfly-tools/</a></li>
               </ul>
-              <p>Use apenas o update site da release do Eclipse que você tem instalada.</p>
+              <p>O update site do WildFly Tools é único e gerado contra o Eclipse 2026-09 (baseline). Ele também funciona nas releases mais novas do Eclipse.</p>
               <p><a href="/plugins/">Voltar para a página dos plugins</a></p>
             </main>
           </body>
@@ -358,15 +337,6 @@ jobs:
           (updates / "wildfly-tools" / "index.html").write_text(
               redirect_page("WildFly Tools", "/plugins/wildfly-tools/"), encoding="utf-8"
           )
-
-          for release in releases:
-              (updates / "wildfly-tools" / release / "index.html").write_text(
-                  redirect_page(
-                      f"WildFly Tools {release}",
-                      f"/plugins/wildfly-tools/#eclipse-{release}",
-                  ),
-                  encoding="utf-8",
-              )
           PY
 
           touch _site/.nojekyll
